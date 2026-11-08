@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ניהול העדר</title>
+<meta name="description" content="כרטיס לכל כבשה, רבייה והמלטות, בריאות וחיסונים, מזון והוצאות">
+<meta name="theme-color" content="#7A3B1E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="העדר שלי">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&family=Rubik:wght@500;700&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <span class="logo" role="img" aria-label="העדר שלי"></span>
+  <b id="title">העדר שלי</b>
+  <button type="button" class="top-btn" id="more-btn" aria-label="גיבוי והגדרות">⋯</button>
+</div></header>
+<main><div class="wrap" id="main"></div></main>
+<nav class="tabs" id="tabs">
+  <a href="#home"><i>⌂</i>בית</a>
+  <a href="#herd"><i>🐑</i>העדר</a>
+  <a href="#breed"><i>♥</i>רבייה</a>
+  <a href="#health"><i>✚</i>בריאות</a>
+  <a href="#costs"><i>₪</i>הוצאות</a>
+</nav>
+<dialog id="dlg"><form method="dialog" id="dlg-form"></form></dialog>
+<div id="toast" class="toast" hidden></div>
+<input type="file" id="import-file" accept=".json,application/json" hidden>
+<script src="app.js"></script>
+</body>
+</html>
