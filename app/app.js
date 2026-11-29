@@ -1,5 +1,5 @@
 // ניהול העדר - אפליקציה לטלפון (PWA), על אותו בסיס כמו אפליקציית מזומ"ש.
-// כל הנתונים נשמרים בטלפון עצמו (localStorage), בלי שרת. גיבוי = קובץ JSON שמורידים ומשחזרים מתפריט ⋯.
+// כל הנתונים נשמרים בטלפון עצמו (localStorage), בלי שרת. גיבוי = קובץ JSON או אקסל שמורידים ומשחזרים מתפריט ⋯.
 'use strict';
 
 const KEY = 'flock-v1';
@@ -468,16 +468,163 @@ function importBackup(file) {
   };
   r.readAsText(file);
 }
-function exportCsv() {
-  const cols = [['tag', 'תג'], ['name', 'שם'], ['sex', 'מין'], ['kind', 'סוג'], ['breed', 'גזע'], ['born', 'נולד'], ['age', 'גיל'],
-    ['dam', 'אם'], ['sire', 'אב'], ['source', 'מקור'], ['status', 'מצב'], ['exitDate', 'תאריך יציאה'], ['kg', 'משקל אחרון'], ['notes', 'הערות']];
-  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const rows = DB.sheep.slice().sort(byTag).map(s => {
-    const w = (s.weights || []).slice().sort(byDateDesc)[0];
-    const r = { ...s, kind: kind(s), age: ageText(s), dam: sheep(s.damId)?.tag, sire: sheep(s.sireId)?.tag, kg: w?.kg, status: s.status || 'פעיל' };
-    return cols.map(([k]) => q(r[k])).join(',');
-  });
-  download(`העדר-${today()}.csv`, '﻿' + [cols.map(c => q(c[1])).join(','), ...rows].join('\r\n'), 'text/csv');
+// ---------- אקסל: כל הנתונים בקובץ אחד, גיליון לכל נושא. אותו קובץ משמש גם לשחזור בטלפון חדש.
+// כבשים מופיעות בשאר הגיליונות לפי מספר התג. עמודות "מזהה" שומרות על הקשרים גם כשיש שני תגים זהים.
+const D = 'date', N = 'num';
+const XL = {
+  sheep: { name: 'כבשים', cols: [
+    ['tag', 'תג'], ['name', 'שם'], ['sex', 'מין'], ['breed', 'גזע'], ['born', 'תאריך לידה', D, ['נולד']], ['source', 'מקור'],
+    ['buyDate', 'תאריך קנייה', D], ['buyPrice', 'מחיר קנייה', N], ['dam', 'אם'], ['sire', 'אב'], ['status', 'מצב'],
+    ['exitDate', 'תאריך יציאה', D], ['salePrice', 'מחיר מכירה', N], ['notes', 'הערות'],
+    ['id', 'מזהה'], ['damId', 'מזהה אם'], ['sireId', 'מזהה אב']] },
+  weights: { name: 'משקלים', cols: [['sheep', 'תג'], ['date', 'תאריך', D], ['kg', 'משקל ק"ג', N, ['משקל']], ['sheepId', 'מזהה כבשה']] },
+  breed: { name: 'הזרעות', cols: [['ewe', 'כבשה'], ['ram', 'איל'], ['date', 'תאריך', D], ['method', 'שיטה'], ['due', 'צפי המלטה', D], ['notes', 'הערות'],
+    ['id', 'מזהה'], ['eweId', 'מזהה כבשה'], ['ramId', 'מזהה איל']] },
+  lamb: { name: 'המלטות', cols: [['ewe', 'כבשה'], ['date', 'תאריך', D], ['born', 'נולדו', N], ['alive', 'חיים', N], ['ease', 'מהלך'], ['lambs', 'תגי טלאים'], ['notes', 'הערות'],
+    ['id', 'מזהה'], ['eweId', 'מזהה כבשה'], ['lambIds', 'מזהי טלאים']] },
+  health: { name: 'טיפולים', cols: [['sheep', 'למי'], ['kind', 'סוג'], ['date', 'תאריך', D], ['product', 'תכשיר'], ['dose', 'מינון'], ['nextDue', 'מועד חוזר', D],
+    ['cost', 'עלות', N], ['notes', 'הערות'], ['id', 'מזהה'], ['sheepId', 'מזהה כבשה']] },
+  costs: { name: 'הוצאות', cols: [['cat', 'סוג'], ['date', 'תאריך', D], ['item', 'מה נקנה'], ['qty', 'כמות', N], ['unit', 'יחידה'], ['amount', 'סכום', N], ['notes', 'הערות'], ['id', 'מזהה']] },
+};
+const ALL_HERD = 'כל העדר';
+
+function exportExcel() {
+  const tagOf = id => sheep(id)?.tag ?? '';
+  const cell = (v, t) => v === '' || v == null ? '' : t === D ? (/^\d{4}-\d\d-\d\d/.test(v) ? { date: String(v).slice(0, 10) } : String(v))
+    : t === N ? (isFinite(+v) && String(v).trim() !== '' ? +v : String(v)) : /^\d+$/.test(String(v)) && String(v).length < 15 && !/^0\d/.test(String(v)) ? +v : String(v);
+  const sheet = (key, recs) => ({ name: XL[key].name, rows: [XL[key].cols.map(c => c[1]), ...recs.map(r => XL[key].cols.map(([k, , t]) => k === 'id' || k.endsWith('Id') || k === 'lambIds' ? String(r[k] ?? '') : cell(r[k], t)))] });
+  const ss = DB.sheep.slice().sort(byTag);
+  const wb = [
+    sheet('sheep', ss.map(s => ({ ...s, dam: tagOf(s.damId), sire: tagOf(s.sireId), status: s.status || 'פעיל' }))),
+    sheet('weights', ss.flatMap(s => (s.weights || []).slice().sort((a, b) => (a.date || '').localeCompare(b.date || '')).map(w => ({ ...w, sheep: s.tag, sheepId: s.id })))),
+    sheet('breed', DB.breed.slice().sort(byDateDesc).map(b => ({ ...b, ewe: tagOf(b.eweId), ram: tagOf(b.ramId), due: b.date ? addDays(b.date, GESTATION) : '' }))),
+    sheet('lamb', DB.lamb.slice().sort(byDateDesc).map(l => ({ ...l, ewe: tagOf(l.eweId), lambs: (l.lambIds || []).map(tagOf).filter(x => x !== '').join(', '), lambIds: (l.lambIds || []).join(',') }))),
+    sheet('health', DB.health.slice().sort(byDateDesc).map(h => ({ ...h, sheep: h.sheepId ? tagOf(h.sheepId) : ALL_HERD }))),
+    sheet('costs', DB.costs.slice().sort(byDateDesc)),
+  ];
+  DB.backupAt = new Date().toISOString(); save();
+  const url = URL.createObjectURL(XLSX_MINI.write(wb));
+  const a = Object.assign(document.createElement('a'), { href: url, download: `העדר-${today()}.xlsx` });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  toast('קובץ האקסל נשמר בהורדות'); rerender();
+}
+
+// ---------- שחזור מאקסל (גם מקובץ שנערך ידנית, או מרשימת כבשים פשוטה עם עמודת "תג")
+const normHead = h => String(h ?? '').replace(/[₪"'״׳()*:]/g, '').replace(/\s+/g, ' ').trim();
+function toDate(v) {
+  if (v === '' || v == null) return '';
+  if (v.date) return v.date;
+  if (typeof v === 'number') return v > 20000 && v < 80000 ? XLSX_MINI.fromSerial(v) : '';
+  const s = String(v).trim();
+  let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$/);
+  if (m) { const y = m[3].length === 2 ? (+m[3] > 50 ? '19' : '20') + m[3] : m[3]; return `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; }
+  return '';
+}
+const toNum = v => { if (v === '' || v == null) return ''; const n = typeof v === 'number' ? v : +String(v).replace(/[^\d.\-]/g, ''); return isFinite(n) && String(v).trim() !== '' ? n : ''; };
+const toText = v => v === '' || v == null ? '' : v.date ? v.date : String(v).trim();
+
+// גיליון -> רשימת רשומות לפי העמודות שהוגדרו. מחזיר null אם הכותרות לא מתאימות.
+function parseSheet(key, rows) {
+  const cols = XL[key].cols;
+  const hi = rows.slice(0, 5).findIndex(r => r.some(c => cols.some(([, l, , al = []]) => [l, ...al].map(normHead).includes(normHead(c)))));
+  if (hi < 0) return null;
+  const head = rows[hi].map(normHead), map = [];
+  for (const [k, l, t, al = []] of cols) {
+    const i = [l, ...al].map(normHead).map(x => head.indexOf(x)).find(i => i >= 0);
+    if (i != null) map.push([k, t, i]);
+  }
+  return rows.slice(hi + 1).map(r => {
+    const o = {};
+    for (const [k, t, i] of map) o[k] = t === D ? toDate(r[i]) : t === N ? toNum(r[i]) : toText(r[i]);
+    return o;
+  }).filter(o => Object.values(o).some(v => v !== ''));
+}
+
+function workbookToDb(sheets) {
+  const find = key => sheets.find(s => normHead(s.name) === normHead(XL[key].name));
+  // קובץ בלי שמות גיליונות מוכרים (CSV, או רשימה פשוטה): הגיליון הראשון שיש בו עמודת "תג" הוא רשימת הכבשים
+  const sheepSheet = find('sheep') || sheets.find(s => s.rows.slice(0, 5).some(r => r.some(c => normHead(c) === 'תג')));
+  const sheepRows = sheepSheet && parseSheet('sheep', sheepSheet.rows);
+  if (!sheepRows || !sheepRows.length) return null;
+  const d = empty(), ids = new Set();
+  const STATUS_IN = Object.fromEntries(STATUS.flatMap(([v, l]) => [[v, v], [l, v]]));
+  for (const r of sheepRows) {
+    if (r.tag === '') continue;
+    const id = r.id && !ids.has(r.id) ? r.id : uid(); ids.add(id);
+    const sex = /זכר|איל|טלה$|^ז$|^m/i.test(r.sex) ? 'זכר' : 'נקבה';
+    const rec = { id, tag: r.tag, name: r.name || '', sex, breed: r.breed || '', born: r.born || '', source: r.source || (r.buyDate || r.buyPrice ? 'נקנה' : 'נולד בעדר'),
+      buyDate: r.buyDate || '', buyPrice: r.buyPrice === '' || r.buyPrice == null ? '' : String(r.buyPrice), status: STATUS_IN[r.status] || 'פעיל', exitDate: r.exitDate || '',
+      salePrice: r.salePrice === '' || r.salePrice == null ? '' : String(r.salePrice), notes: r.notes || '', weights: [], _dam: r.dam, _sire: r.sire, damId: r.damId || '', sireId: r.sireId || '' };
+    if (rec.status !== 'פעיל' && !rec.exitDate) rec.exitDate = today();
+    d.sheep.push(rec);
+  }
+  // מציאת כבשה: קודם לפי מזהה, אחר כך לפי תג (עדיפות למי שעדיין בעדר)
+  const byId = new Map(d.sheep.map(s => [s.id, s]));
+  const ref = (id, tag) => {
+    if (id && byId.has(id)) return id;
+    if (tag === '' || tag == null || tag === ALL_HERD) return '';
+    const hits = d.sheep.filter(s => String(s.tag) === String(tag));
+    return (hits.find(s => s.status === 'פעיל') || hits[0])?.id || '';
+  };
+  for (const s of d.sheep) {
+    s.damId = ref(s.damId, s._dam); s.sireId = ref(s.sireId, s._sire);
+    if (s.damId === s.id) s.damId = ''; if (s.sireId === s.id) s.sireId = '';
+    delete s._dam; delete s._sire;
+  }
+  const rows = key => { const sh = find(key); return sh ? parseSheet(key, sh.rows) || [] : []; };
+  for (const w of rows('weights')) {
+    const s = byId.get(ref(w.sheepId, w.sheep));
+    if (s && w.kg !== '') s.weights.push({ date: w.date || today(), kg: +w.kg });
+  }
+  for (const b of rows('breed')) {
+    const eweId = ref(b.eweId, b.ewe);
+    if (!eweId || !b.date) continue;
+    d.breed.push({ id: b.id || uid(), eweId, ramId: ref(b.ramId, b.ram), date: b.date, method: b.method || 'טבעי', notes: b.notes || '' });
+  }
+  for (const l of rows('lamb')) {
+    const eweId = ref(l.eweId, l.ewe);
+    if (!eweId || !l.date) continue;
+    const lambIds = String(l.lambIds || '').split(',').map(x => x.trim()).filter(x => byId.has(x));
+    if (!lambIds.length && l.lambs) for (const t of String(l.lambs).split(/[,،\s]+/).filter(Boolean)) { const k = ref('', t); if (k) lambIds.push(k); }
+    d.lamb.push({ id: l.id || uid(), eweId, date: l.date, born: +l.born || 0, alive: l.alive === '' ? +l.born || 0 : +l.alive, ease: l.ease || 'רגילה', notes: l.notes || '', lambIds });
+  }
+  for (const h of rows('health')) {
+    if (!h.date) continue;
+    d.health.push({ id: h.id || uid(), sheepId: ref(h.sheepId, h.sheep), kind: TREAT.includes(h.kind) ? h.kind : (h.kind ? 'אחר' : 'טיפול'),
+      date: h.date, product: h.product || (h.kind && !TREAT.includes(h.kind) ? h.kind : ''), dose: h.dose || '', nextDue: h.nextDue || '',
+      cost: h.cost === '' || h.cost == null ? '' : String(h.cost), notes: h.notes || '' });
+  }
+  for (const c of rows('costs')) {
+    if (c.amount === '' || c.amount == null) continue;
+    d.costs.push({ id: c.id || uid(), cat: COST_CAT.includes(c.cat) ? c.cat : 'אחר', date: c.date || today(), item: c.item || (COST_CAT.includes(c.cat) ? '' : c.cat || ''),
+      qty: c.qty === '' || c.qty == null ? '' : String(c.qty), unit: c.unit || '', amount: String(c.amount), notes: c.notes || '' });
+  }
+  return d;
+}
+
+async function importExcel(file) {
+  let d;
+  try {
+    const sheets = /\.csv$|\.txt$/i.test(file.name) || /csv|text\/plain/.test(file.type)
+      ? XLSX_MINI.readCsv(await file.text())
+      : await XLSX_MINI.read(await file.arrayBuffer());
+    d = workbookToDb(sheets);
+  } catch (e) {
+    return toast(/\.xls$/i.test(file.name) ? 'זה קובץ אקסל ישן (xls). צריך לשמור אותו באקסל בתור xlsx ולנסות שוב' : 'לא הצלחתי לקרוא את הקובץ');
+  }
+  if (!d) return toast('לא נמצאה בקובץ רשימת כבשים (צריכה להיות עמודה בשם "תג")');
+  const what = `${d.sheep.length} כבשים · ${d.breed.length} הזרעות · ${d.lamb.length} המלטות · ${d.health.length} טיפולים · ${d.costs.length} הוצאות`;
+  const has = DB.sheep.length + DB.breed.length + DB.lamb.length + DB.health.length + DB.costs.length;
+  if (!confirm(`בקובץ: ${what}.\n\n${has ? `השחזור יחליף את כל מה שיש עכשיו בטלפון (${DB.sheep.length} כבשים). להמשיך?` : 'לשחזר לטלפון הזה?'}`)) return;
+  d.backupAt = DB.backupAt;
+  DB = d; save(); toast('הנתונים שוחזרו מהאקסל'); location.hash = '#home'; route();
+}
+function importFile(file) {
+  if (/\.json$/i.test(file.name) || file.type === 'application/json') return importBackup(file);
+  importExcel(file);
 }
 async function moreMenu() {
   const last = DB.backupAt ? new Date(DB.backupAt).toLocaleDateString('he-IL') : 'אף פעם';
@@ -485,8 +632,9 @@ async function moreMenu() {
   frm.innerHTML = `<div class="dlg-h">גיבוי ונתונים</div><div class="dlg-b">
     <p style="margin:0">כל הנתונים שמורים רק בטלפון הזה. גיבוי אחרון: <b>${last}</b>.</p>
     <button class="btn go" value="export">💾 שמירת גיבוי לקובץ</button>
-    <button class="btn" value="import">📂 שחזור מקובץ גיבוי</button>
-    <button class="btn" value="csv">📊 רשימת העדר לאקסל (CSV)</button>
+    <button class="btn" value="xlsx">📊 ייצוא כל הנתונים לאקסל</button>
+    <button class="btn" value="import">📂 שחזור מגיבוי או מאקסל</button>
+    <p class="sub" style="margin:0;color:var(--mute)">עוברים לטלפון חדש? שומרים כאן גיבוי או אקסל, ובטלפון החדש בוחרים "שחזור" ואת הקובץ.</p>
     <p class="sub" style="margin:0;color:var(--mute)">${DB.sheep.length} כבשים · ${DB.breed.length} הזרעות · ${DB.lamb.length} המלטות · ${DB.health.length} טיפולים · ${DB.costs.length} הוצאות</p>
     </div><div class="dlg-f"><button class="btn" value="cancel">סגירה</button></div>`;
   $('dlg').returnValue = ''; $('dlg').showModal();
@@ -494,7 +642,7 @@ async function moreMenu() {
     const r = $('dlg').returnValue;
     if (r === 'export') exportBackup();
     else if (r === 'import') $('import-file').click();
-    else if (r === 'csv') exportCsv();
+    else if (r === 'xlsx') exportExcel();
   }, { once: true });
 }
 
@@ -529,7 +677,7 @@ document.addEventListener('input', ev => {
   $('herd-list').outerHTML = new DOMParser().parseFromString(herd(), 'text/html').getElementById('herd-list').outerHTML;
 });
 $('more-btn').addEventListener('click', moreMenu);
-$('import-file').addEventListener('change', ev => { if (ev.target.files[0]) importBackup(ev.target.files[0]); ev.target.value = ''; });
+$('import-file').addEventListener('change', ev => { if (ev.target.files[0]) importFile(ev.target.files[0]); ev.target.value = ''; });
 addEventListener('hashchange', () => { route(); scrollTo(0, 0); });
 addEventListener('storage', ev => { if (ev.key === KEY) { DB = load(); rerender(); } });
 
