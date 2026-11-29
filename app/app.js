@@ -646,6 +646,7 @@ async function moreMenu() {
     <button class="btn" value="import">${t('📂 שחזור מגיבוי או מאקסל')}</button>
     <p class="sub" style="margin:0;color:var(--mute)">${t('עוברים לטלפון חדש? שומרים כאן גיבוי או אקסל, ובטלפון החדש בוחרים "שחזור" ואת הקובץ.')}</p>
     <p class="sub" style="margin:0;color:var(--mute)">${t('{a} כבשים · {b} הזרעות · {c} המלטות · {d} טיפולים · {e} הוצאות', { a: DB.sheep.length, b: DB.breed.length, c: DB.lamb.length, d: DB.health.length, e: DB.costs.length })}</p>
+    <p class="sub" style="margin:0;color:var(--mute)">${t('האפליקציה שולחת למפתח הודעה אנונימית כשהיא נפתחת, בלי נתוני העדר.')}</p>
     ${mbCredit()}
     </div><div class="dlg-f"><button class="btn" value="cancel">${t('סגירה')}</button></div>`;
   $('dlg').returnValue = ''; $('dlg').showModal();
