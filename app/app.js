@@ -123,6 +123,9 @@ function sheepRow(s, extra = '') {
   return `<a class="row" href="#sheep/${s.id}"><span class="tag ${s.sex === 'זכר' ? 'm' : ''}">${esc(s.tag)}</span>
     <span class="main"><b>${esc(s.name || kind(s))}</b><span class="sub">${esc(sub)}</span></span>${extra}</a>`;
 }
+const dark = () => matchMedia('(prefers-color-scheme: dark)').matches;
+const mbCredit = () => `<div class="mb-credit"><img src="icons/maor-bell-logo${dark() ? '-on-dark' : ''}.svg" alt="" width="47" height="26">
+  <span class="sep"></span> <span><b>MAOR BELL</b> <small>${t('פתרונות דיגיטליים לעסקים')}</small></span></div>`;
 const list = (rows, emptyText) => rows.length ? `<div class="list">${rows.join('')}</div>` : `<div class="card empty">${emptyText}</div>`;
 const add = (act, text) => `<button type="button" class="add" data-act="${act}">+ ${text}</button>`;
 
@@ -137,7 +140,7 @@ function home() {
 
   if (!DB.sheep.length) {
     return h + `<div class="card"><b>${t('ברוך הבא!')}</b><p>${t('מתחילים בהוספת הכבשים לעדר, כל אחת עם מספר התג שלה. אחר כך אפשר לרשום הזרעות, המלטות, טיפולים והוצאות.')}</p>
-      <button type="button" class="btn go" data-act="new-sheep">${t('+ הוספת כבשה ראשונה')}</button></div>`;
+      <button type="button" class="btn go" data-act="new-sheep">${t('+ הוספת כבשה ראשונה')}</button></div>` + mbCredit();
   }
   const preg = pregnancies().filter(p => p.left <= SOON_LAMB);
   h += `<h2>${t('המלטות צפויות בקרוב')}</h2>` + list(preg.map(p => sheepRow(p.ewe, `<span class="end">${fmt(p.due)}<br>${dueText(p.left)}</span>`)),
@@ -154,7 +157,7 @@ function home() {
     h += `<div class="card" style="background:var(--saffron-soft)"><b>💾 ${last === null ? t('עוד לא נשמר גיבוי') : t('הגיבוי האחרון לפני {n} ימים', { n: last })}</b>
       <p style="margin:4px 0 10px">${t('הנתונים שמורים רק בטלפון הזה. גיבוי שומר עותק בקובץ, למקרה שהטלפון יאבד או יתאפס.')}</p>
       <button type="button" class="btn go" data-act="export">${t('שמירת גיבוי עכשיו')}</button></div>`;
-  return h;
+  return h + mbCredit();
 }
 function dueText(left) {
   if (left > 1) return t('בעוד {n} ימים', { n: left });
@@ -643,6 +646,7 @@ async function moreMenu() {
     <button class="btn" value="import">${t('📂 שחזור מגיבוי או מאקסל')}</button>
     <p class="sub" style="margin:0;color:var(--mute)">${t('עוברים לטלפון חדש? שומרים כאן גיבוי או אקסל, ובטלפון החדש בוחרים "שחזור" ואת הקובץ.')}</p>
     <p class="sub" style="margin:0;color:var(--mute)">${t('{a} כבשים · {b} הזרעות · {c} המלטות · {d} טיפולים · {e} הוצאות', { a: DB.sheep.length, b: DB.breed.length, c: DB.lamb.length, d: DB.health.length, e: DB.costs.length })}</p>
+    ${mbCredit()}
     </div><div class="dlg-f"><button class="btn" value="cancel">${t('סגירה')}</button></div>`;
   $('dlg').returnValue = ''; $('dlg').showModal();
   $('dlg').addEventListener('close', () => {

@@ -2,7 +2,7 @@
 // קבצי האפליקציה: קודם מהרשת (כך שעדכון נכנס מיד), ובלי חיבור מהמטמון. הנתונים עצמם ב-localStorage, לא כאן.
 const SHELL = 'shell';
 const FONTS = 'fonts';
-const SHELL_FILES = ['./', 'index.html', 'app.js', 'i18n.js', 'xlsx.js', 'app.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const SHELL_FILES = ['./', 'index.html', 'app.js', 'i18n.js', 'xlsx.js', 'app.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maor-bell-logo.svg', 'icons/maor-bell-logo-on-dark.svg'];
 
 self.addEventListener('install', ev => {
   ev.waitUntil(caches.open(SHELL).then(c => c.addAll(SHELL_FILES)).then(() => self.skipWaiting()));
