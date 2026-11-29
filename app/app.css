@@ -8,6 +8,9 @@
   --f-body:"Assistant",system-ui,"Segoe UI",Arial,sans-serif;
   --f-num:"Rubik","Assistant",system-ui,sans-serif;
   color-scheme:light}
+/* ערבית: Cairo (לגופנים של העברית אין אותיות ערביות) */
+:root[lang="ar"]{--f-display:"Cairo",system-ui,sans-serif; --f-body:"Cairo",system-ui,"Segoe UI",Arial,sans-serif; --f-num:"Rubik","Cairo",system-ui,sans-serif}
+:root[lang="ar"] :is(h2,.top b,.hero b,.dlg-h){font-weight:700}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --ground:#24150D; --surface:#2E1E14; --ink:#EEE8DC; --mute:#A39C8E; --line:#4A3424;
   --night:#3E2011; --night-ink:#F5EBD7; --saffron:#D4A72C; --saffron-soft:#4A3520;

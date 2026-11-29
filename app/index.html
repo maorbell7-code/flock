@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&family=Rubik:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Secular+One&family=Cairo:wght@400;600;700&family=Assistant:wght@400;600;700&family=Rubik:wght@500;700&display=swap">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -26,15 +26,16 @@
 </div></header>
 <main><div class="wrap" id="main"></div></main>
 <nav class="tabs" id="tabs">
-  <a href="#home"><i>⌂</i>בית</a>
-  <a href="#herd"><i>🐑</i>העדר</a>
-  <a href="#breed"><i>♥</i>רבייה</a>
-  <a href="#health"><i>✚</i>בריאות</a>
-  <a href="#costs"><i>₪</i>הוצאות</a>
+  <a href="#home"><i>⌂</i><span data-t="בית">בית</span></a>
+  <a href="#herd"><i>🐑</i><span data-t="העדר">העדר</span></a>
+  <a href="#breed"><i>♥</i><span data-t="רבייה">רבייה</span></a>
+  <a href="#health"><i>✚</i><span data-t="בריאות">בריאות</span></a>
+  <a href="#costs"><i>₪</i><span data-t="הוצאות">הוצאות</span></a>
 </nav>
 <dialog id="dlg"><form method="dialog" id="dlg-form"></form></dialog>
 <div id="toast" class="toast" hidden></div>
 <input type="file" id="import-file" accept=".json,.xlsx,.csv,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden>
+<script src="i18n.js"></script>
 <script src="xlsx.js"></script>
 <script src="app.js"></script>
 </body>
