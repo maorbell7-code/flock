@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""מצייר את האייקונים של האפליקציה (כבשה על רקע חום). הרצה חד-פעמית: python make_icons.py"""
+"""מצייר את לוגו הכבשה שבפס העליון של האפליקציה (כבשה על רקע חום). הרצה חד-פעמית: python make_icons.py
+אייקוני מסך הבית בסגנון MAOR BELL נוצרים מ-app/icons/app-icon.svg בעזרת make_app_icons.js."""
 import os
 from PIL import Image, ImageDraw
 
@@ -32,10 +33,7 @@ def sheep(size, pad):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    sheep(192, .08).save(os.path.join(OUT, 'icon-192.png'))
-    sheep(512, .08).save(os.path.join(OUT, 'icon-512.png'))
-    sheep(512, .18).save(os.path.join(OUT, 'icon-maskable-512.png'))
-    sheep(180, .08).save(os.path.join(OUT, 'apple-touch-icon.png'))
+    sheep(192, .08).save(os.path.join(OUT, 'sheep-logo.png'))
     print('נוצרו אייקונים ב-' + OUT)
 
 

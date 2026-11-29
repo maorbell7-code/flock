@@ -28,7 +28,8 @@
 ## קבצים
 
 - `app/` - האפליקציה עצמה (index.html, app.js, i18n.js, xlsx.js, app.css, sw.js, manifest, icons). זה מה שמעלים לאחסון.
-- `make_icons.py` - מצייר מחדש את האייקונים (צריך Pillow).
+- `make_app_icons.js` - מצייר את אייקוני מסך הבית מתוך `app/icons/app-icon.svg`, בסגנון MAOR BELL (צריך Node ו-Playwright).
+- `make_icons.py` - מצייר את לוגו הכבשה שבפס העליון (צריך Pillow).
 - `הפעלה במחשב.bat` - פותח את האפליקציה בדפדפן במחשב, לבדיקה.
 
 ## להתקנה בטלפון
